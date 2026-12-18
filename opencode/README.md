@@ -60,6 +60,53 @@ plus key (Continue, Cline, Aider, custom scripts, and so on).
 
 3. Run OpenCode and select a model from the `uva` provider with `/models`.
 
+## Prompt caching for Claude models (OpenCode 2)
+
+The proxy serves Claude models through AWS Bedrock, where prompt caching is
+opt-in: the client has to mark the system prompt, tools and latest message
+with `cache_control`. GPT models on the proxy cache automatically, but behind
+an OpenAI-compatible provider OpenCode can't tell that the Claude models need
+these markers, so without extra config every agent step resends the whole
+context as uncached input.
+
+In OpenCode 2, set
+[`compatibility.cacheFormat`](https://opencode.ai/docs/models/#prompt-caching)
+to `"anthropic"` on each Claude model. This field only exists in the
+`providers` format, so use that instead of the `provider` block above:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "uva": {
+      "name": "UvA proxy",
+      "env": ["UVA_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://llmproxy.uva.nl/v1"
+      },
+      "models": {
+        "claude-haiku-5.5": {
+          "name": "Claude Haiku 5.5 (UvA/HvA)",
+          "compatibility": { "cacheFormat": "anthropic" }
+        },
+        "claude-sonnet-5.5": {
+          "name": "Claude Sonnet 5.5 (UvA/HvA)",
+          "compatibility": { "cacheFormat": "anthropic" }
+        },
+        "gpt-6-luna": { "name": "GPT-6 Luna (UvA/HvA)" }
+      }
+    }
+  }
+}
+```
+
+In a session with Claude Opus 5.5 this took a step of about 51k input tokens
+from all uncached ($0.23) to about 52k cache reads and under 1k cache writes
+($0.025), roughly 90% cheaper per step after the first. Check it yourself in
+the session's token usage: cache reads should be above 0 from the second step
+on.
+
 ## Choosing models to list
 
 `@ai-sdk/openai-compatible` does not auto-discover, so list ids for the

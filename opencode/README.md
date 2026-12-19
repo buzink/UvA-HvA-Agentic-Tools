@@ -101,6 +101,9 @@ to `"anthropic"` on each Claude model. This field only exists in the
 }
 ```
 
+Keep this field under each Claude model. Moving it up to the provider also
+marks GPT requests.
+
 In a session with Claude Opus 5.5 this took a step of about 51k input tokens
 from all uncached ($0.23) to about 52k cache reads and under 1k cache writes
 ($0.025), roughly 90% cheaper per step after the first. Check it yourself in
